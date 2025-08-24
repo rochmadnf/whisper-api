@@ -134,7 +134,79 @@ const messageController = {
 
             res.status(500).json(response);
         }
-    }
+    },
+    sendMediaMessage: async (req, res) => {
+        try {
+            const { to, media } = req.body;
+            
+            logger.info(`📨 Send media message to ${to}`);
+            
+            // Validation
+            if (!to || !media) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Missing required fields',
+                    message: 'to and media are required'
+                });
+            }
+            
+            if (!media.type || !media.url) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Invalid media format',
+                    message: 'media.type and media.url are required'
+                });
+            }
+            
+            // Validate media type
+            const validTypes = ['image', 'video', 'audio', 'document'];
+            if (!validTypes.includes(media.type.toLowerCase())) {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Invalid media type',
+                    message: `Unsupported media type: ${media.type}. Supported types: ${validTypes.join(', ')}`
+                });
+            }
+            
+            // Check if WhatsApp is connected
+            if (!whatsappService.isConnected) {
+                logger.warn('❌ WhatsApp not connected');
+                return res.status(503).json({
+                    success: false,
+                    error: 'Service unavailable',
+                    message: 'WhatsApp is not connected. Please check connection status.'
+                });
+            }
+
+            // Send media message using instance manager
+            const result = await whatsappService.sendMediaMessage( to, media);
+            
+            logger.info(`✅ ${media.type} media sent successfully to ${to}`);
+            
+            res.status(200).json({
+                success: true,
+                data: {
+                    to,
+                    mediaType: media.type,
+                    mediaUrl: media.url,
+                    caption: media.caption,
+                    filename: media.filename,
+                    messageId: result.messageId,
+                    status: 'sent',
+                    timestamp: new Date().toISOString()
+                },
+                message: `${media.type} media sent successfully`
+            });
+            
+        } catch (error) {
+            logger.error(`❌ Error sending media message from instance:`, error);
+            res.status(500).json({
+                success: false,
+                error: 'Failed to send media message',
+                message: error.message
+            });
+        }
+    },
 };
 
 module.exports = messageController;

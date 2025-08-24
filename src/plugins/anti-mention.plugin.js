@@ -22,7 +22,7 @@ const antiMentionPlugin = async ({ props: { enabled = config.enabled, sock, mess
     logger.warn(`⚠️ Group mentioned by ${pushName} [${participant}] in ${groupId}`);
     logger.info(`♻️ Preparing to kick ...`);
 
-    const textContent = `Cung yang kena spam mention group sama si dongo satu ini ☝️ @${participant.split('@')[0]}\n\n> Sent via ${packageJson.name}\n> @${packageJson.author}/${packageJson.name}.git`;
+    const textContent = `Cung yang kena spam mention group sama si dongo satu ini ☝️ @${participant.split('@')[0]}`;
 
     await sock.sendMessage(groupId, {
         text: textContent,

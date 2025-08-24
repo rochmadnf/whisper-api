@@ -36,6 +36,7 @@ if (modeConfig.isSingleModeEnabled()) {
     
     // Message endpoints
     router.post('/message', messageController.sendPersonalMessage);
+    router.post('/message/media', messageController.sendMediaMessage);
     router.post('/message/group', messageController.sendGroupMessage);
     
     // Logs endpoint

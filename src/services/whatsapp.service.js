@@ -171,9 +171,6 @@ class WhatsAppService {
 
             logger.info(`📤 Sending message to ${jid}: ${message}`);
 
-            // please do-not remove watermark! 
-            message += `\n\n> Sent via ${(s => s[0].toUpperCase() + s.slice(1, s.indexOf('-')))(packageJson.name)}\n> @${packageJson.author}/${packageJson.name}.git`;
-
             await this.sock.sendMessage(jid, { text: message });
 
             logger.info(`✅ Message sent successfully to ${phoneNumber}`);
@@ -196,9 +193,6 @@ class WhatsAppService {
 
             logger.info(`📤 Sending group message to ${jid}: ${message}`);
 
-            // please do-not remove watermark! 
-            message += `\n\n> Sent via ${(s => s[0].toUpperCase() + s.slice(1, s.indexOf('-')))(packageJson.name)}\n> @${packageJson.author}/${packageJson.name}.git`;
-
             await this.sock.sendMessage(jid, { text: message });
 
             logger.info(`✅ Group message sent successfully to ${groupId}`);
@@ -209,6 +203,72 @@ class WhatsAppService {
             throw error;
         }
     }
+
+    async sendMediaMessage(phoneNumber, mediaData) {
+            try {
+                if (!this.isConnected) {
+                throw new Error('WhatsApp not connected');
+            }
+    
+                // Format phone number
+                let formattedNumber = phoneNumber.replace(/[^\d]/g, '');
+                if (!formattedNumber.startsWith('62')) {
+                    if (formattedNumber.startsWith('0')) {
+                        formattedNumber = '62' + formattedNumber.substring(1);
+                    } else {
+                        formattedNumber = '62' + formattedNumber;
+                    }
+                }
+    
+                const jid = `${formattedNumber}@s.whatsapp.net`;
+                const { type, url, caption, filename } = mediaData;
+    
+                logger.info(`📤 Sending ${type} media  to ${jid}`);
+    
+                // Prepare media message object based on type
+                let messageContent = {};
+                
+                switch (type.toLowerCase()) {
+                    case 'image':
+                        messageContent = {
+                            image: { url },
+                            caption: caption ? caption : undefined
+                        };
+                        break;
+                    case 'video':
+                        messageContent = {
+                            video: { url },
+                            caption: caption ? caption : undefined
+                        };
+                        break;
+                    case 'audio':
+                        messageContent = {
+                            audio: { url },
+                            mimetype: 'audio/mp4'
+                        };
+                        break;
+                    case 'document':
+                        messageContent = {
+                            document: { url },
+                            fileName: filename || 'document',
+                            caption: caption ? caption : undefined
+                        };
+                        break;
+                    default:
+                        throw new Error(`Unsupported media type: ${type}. Supported types: image, video, audio, document`);
+                }
+    
+                const result = await this.sock.sendMessage(jid, messageContent);
+    
+                logger.info(`✅ ${type} media sent successfully to ${phoneNumber}`);
+                
+                return { success: true, message: `${type} media sent successfully`};
+    
+            } catch (error) {
+                logger.error(`❌ Error sending media message: `, error);
+                throw error;
+            }
+        }
 
     getStatus() {
         return {
